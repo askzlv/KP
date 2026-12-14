@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, pagination as pager, empty_state, csrf_field with context %}
+{% block title %}Обслуживание{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Склад</span>
+        <h1>Обслуживание</h1>
+        <p>Ремонт, профилактика и возврат инструментов в каталог.</p>
+    </div>
+    {% if can('maintenance.create') %}
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('maintenance.create') }}">Новая запись</a></div>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" class="filter-row">
+            <label class="search-field">
+                <span>Поиск</span>
+                <input name="q" value="{{ search }}" placeholder="Инструмент или описание работ">
+            </label>
+            <label class="field field-compact">
+                <span>Статус</span>
+                <select name="status">
+                    <option value="">Все</option>
+                    {% for value in ['В работе', 'Завершён', 'Отменён'] %}
+                    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Показать</button>
+            <a class="btn btn-ghost" href="{{ url_for('maintenance.index') }}">Сбросить</a>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Инструмент</th><th>Начало</th><th>Окончание</th><th>Работы</th><th>Стоимость</th><th>Статус</th><th>Ответственный</th><th></th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td><a class="table-link" href="{{ url_for('instruments.view', instrument_id=row.InstrumentID) }}">{{ row.InstrumentName }}</a></td>
+                <td>{{ fmt_date(row.StartDate) }}</td>
+                <td>{{ fmt_date(row.EndDate) }}</td>
+                <td>{{ row.Description }}</td>
+                <td>{{ fmt_money(row.Cost) }}</td>
+                <td>{{ badge(row.Status) }}</td>
+                <td>{{ row.EmployeeName or '—' }}</td>
+                <td class="table-actions">
+                    {% if can('maintenance.complete') and row.Status == 'В работе' %}
+                    <form method="post" action="{{ url_for('maintenance.complete', maintenance_id=row.MaintenanceID) }}" class="inline-form">
+                        {{ csrf_field() }}
+                        <input type="date" name="end_date" value="{{ today.isoformat() if today else '' }}" required>
+                        <select name="new_condition">
+                            {% for value in ['Отличное', 'Хорошее', 'Удовлетворительное'] %}
+                            <option value="{{ value }}">{{ value }}</option>
+                            {% endfor %}
+                        </select>
+                        <button class="btn btn-ghost btn-xs" type="submit">Завершить</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">{{ empty_state('Записей нет', 'Инструменты пока не отправляли в обслуживание.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">{{ pager(pagination) }}</div>
+</section>
+{% endblock %}

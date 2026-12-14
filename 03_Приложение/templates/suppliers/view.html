@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty_state with context %}
+{% block title %}{{ supplier.SupplierName }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Поставщик #{{ supplier.SupplierID }}</span>
+        <h1>{{ supplier.SupplierName }}</h1>
+        <p>{% if supplier.IsActive %}Активный контрагент{% else %}Неактивный контрагент{% endif %}</p>
+    </div>
+    <div class="page-actions">
+        {% if can('suppliers.edit') %}
+        <a class="btn btn-ghost" href="{{ url_for('suppliers.edit', supplier_id=supplier.SupplierID) }}">Изменить</a>
+        {% endif %}
+        {% if can('supplies.create') %}
+        <a class="btn btn-primary" href="{{ url_for('supplies.create', supplier_id=supplier.SupplierID) }}">Оформить поставку</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><h2>Реквизиты</h2></div>
+        <div class="card-body">
+            <dl class="detail-list">
+                <div><dt>ИНН</dt><dd>{{ supplier.INN or '—' }}</dd></div>
+                <div><dt>Контактное лицо</dt><dd>{{ supplier.ContactPerson or '—' }}</dd></div>
+                <div><dt>Телефон</dt><dd>{{ supplier.Phone or '—' }}</dd></div>
+                <div><dt>E-mail</dt><dd>{{ supplier.Email or '—' }}</dd></div>
+                <div><dt>Адрес</dt><dd>{{ supplier.Address or '—' }}</dd></div>
+                <div><dt>Статус</dt><dd>{{ badge('Активен' if supplier.IsActive else 'Неактивен') }}</dd></div>
+            </dl>
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-head"><h2>Прайс-листы</h2></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Период</th><th>Файл</th><th>Позиций</th><th>Статус</th></tr></thead>
+                <tbody>
+                {% for row in price_lists %}
+                <tr>
+                    <td>{{ fmt_date(row.ValidFrom) }} — {{ fmt_date(row.ValidTo) }}</td>
+                    <td>{{ row.FileName or '—' }}</td>
+                    <td>{{ row.ItemsCount }}</td>
+                    <td>{{ badge(row.Status) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4">{{ empty_state('Прайсов нет', 'Загрузите прайс-лист поставщика.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="card">
+    <div class="card-head"><div><h2>Поставки</h2><p>История закупок</p></div></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Дата</th><th>Сумма</th><th>Комментарий</th><th></th></tr></thead>
+            <tbody>
+            {% for row in supplies %}
+            <tr>
+                <td>{{ fmt_date(row.SupplyDate) }}</td>
+                <td>{{ fmt_money(row.TotalAmount) }}</td>
+                <td>{{ row.Comment or '—' }}</td>
+                <td><a class="btn btn-ghost btn-xs" href="{{ url_for('supplies.view', supply_id=row.SupplyID) }}">Открыть</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">{{ empty_state('Поставок нет', 'Оформите первую поставку.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+{% macro csrf_field() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{%- endmacro %}
+
+{% macro badge(value) -%}
+<span class="{{ status_class(value) }}">{{ value or '—' }}</span>
+{%- endmacro %}
+
+{% macro pagination(p) -%}
+{% if p and p.pages > 1 %}
+<nav class="pagination" aria-label="Постраничная навигация">
+    <a class="page-btn {% if not p.has_prev %}disabled{% endif %}"
+       href="{{ page_url(p.page - 1) if p.has_prev else '#' }}">Назад</a>
+    <span class="page-info">Стр. {{ p.page }} из {{ p.pages }} · всего {{ p.total }}</span>
+    <a class="page-btn {% if not p.has_next %}disabled{% endif %}"
+       href="{{ page_url(p.page + 1) if p.has_next else '#' }}">Вперёд</a>
+</nav>
+{% endif %}
+{%- endmacro %}
+
+{% macro empty_state(title, text) -%}
+<div class="empty-state">
+    <div class="empty-mark">—</div>
+    <h3>{{ title }}</h3>
+    <p>{{ text }}</p>
+</div>
+{%- endmacro %}
+
+{% macro money(value) -%}
+{{ fmt_money(value) }}
+{%- endmacro %}

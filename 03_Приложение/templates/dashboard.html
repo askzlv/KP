@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty_state with context %}
+{% block title %}Панель управления{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Обзор</span>
+        <h1>Панель управления</h1>
+        <p>Ключевые показатели аренды, склада и бронирований на {{ today.strftime('%d.%m.%Y') }}.</p>
+    </div>
+    <div class="page-actions">
+        {% if can('rentals.create') %}
+        <a class="btn btn-primary" href="{{ url_for('rentals.create') }}">Новый договор</a>
+        {% endif %}
+        {% if can('reservations.create') %}
+        <a class="btn btn-ghost" href="{{ url_for('reservations.create') }}">Бронирование</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <span class="stat-label">Активные аренды</span>
+        <strong>{{ stats.ActiveRentals or 0 }}</strong>
+        <small>договоры в работе</small>
+    </div>
+    <div class="stat-card stat-danger">
+        <span class="stat-label">Просрочено</span>
+        <strong>{{ stats.OverdueRentals or 0 }}</strong>
+        <small>требуют возврата</small>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Доступно инструментов</span>
+        <strong>{{ stats.AvailableInstruments or 0 }}</strong>
+        <small>готовы к аренде</small>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Выручка за месяц</span>
+        <strong>{{ fmt_money(stats.MonthRevenue) }}</strong>
+        <small>без отменённых договоров</small>
+    </div>
+    <div class="stat-card stat-warning">
+        <span class="stat-label">Задолженность</span>
+        <strong>{{ fmt_money(stats.DebtAmount) }}</strong>
+        <small>по активным договорам</small>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Новые брони</span>
+        <strong>{{ stats.NewReservations or 0 }}</strong>
+        <small>ожидают подтверждения</small>
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head">
+            <div><h2>Выручка по месяцам</h2><p>Аренда и пени за последние 6 месяцев</p></div>
+        </div>
+        <div class="card-body chart-body"><canvas id="revenueChart" height="120"></canvas></div>
+    </section>
+    <section class="card">
+        <div class="card-head">
+            <div><h2>Доход по категориям</h2><p>Топ категорий инструментов</p></div>
+        </div>
+        <div class="card-body chart-body"><canvas id="categoryChart" height="120"></canvas></div>
+    </section>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><div><h2>Последние договоры</h2><p>Свежие операции</p></div><a class="link" href="{{ url_for('rentals.index') }}">Все договоры</a></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Номер</th><th>Клиент</th><th>Дата</th><th>Сумма</th><th>Статус</th></tr></thead>
+                <tbody>
+                {% for row in recent_rentals %}
+                <tr>
+                    <td><a class="table-link" href="{{ url_for('rentals.view', rental_id=row.RentalID) }}">{{ row.RentalNumber or row.RentalID }}</a></td>
+                    <td>{{ row.ClientName }}</td>
+                    <td>{{ fmt_date(row.RentalDate) }}</td>
+                    <td>{{ fmt_money(row.TotalAmount) }}</td>
+                    <td>{{ badge(row.Status) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">{{ empty_state('Пока нет договоров', 'Создайте первый договор аренды.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-head"><div><h2>Просроченные возвраты</h2><p>Требуют внимания менеджера</p></div><a class="link" href="{{ url_for('rentals.index', status='Просрочена') }}">Открыть</a></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Договор</th><th>Клиент</th><th>План</th><th>Дней</th><th>Долг</th></tr></thead>
+                <tbody>
+                {% for row in overdue %}
+                <tr>
+                    <td><a class="table-link" href="{{ url_for('rentals.view', rental_id=row.RentalID) }}">{{ row.RentalNumber }}</a></td>
+                    <td>{{ row.ClientName }}</td>
+                    <td>{{ fmt_date(row.PlannedReturnDate) }}</td>
+                    <td><span class="badge badge-danger">+{{ row.OverdueDays }}</span></td>
+                    <td>{{ fmt_money(row.DebtAmount) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">{{ empty_state('Просрочек нет', 'Все договоры возвращаются в срок.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><div><h2>Ближайшие бронирования</h2><p>Календарь заявок</p></div><a class="link" href="{{ url_for('reservations.index') }}">Все брони</a></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Клиент</th><th>Инструмент</th><th>Период</th><th>Статус</th></tr></thead>
+                <tbody>
+                {% for row in upcoming %}
+                <tr>
+                    <td>{{ row.ClientName }}</td>
+                    <td>{{ row.InstrumentName }}</td>
+                    <td>{{ fmt_date(row.StartDate) }} — {{ fmt_date(row.EndDate) }}</td>
+                    <td>{{ badge(row.Status) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4">{{ empty_state('Броней нет', 'Новые заявки появятся здесь.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-head"><div><h2>Состояние склада</h2><p>Распределение инструментов</p></div><a class="link" href="{{ url_for('instruments.index') }}">Каталог</a></div>
+        <div class="card-body chart-body"><canvas id="statusChart" height="120"></canvas></div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const dashboardCharts = {{ charts_json|safe }};
+document.addEventListener("DOMContentLoaded", function () {
+    if (window.MRCharts) window.MRCharts.dashboard(dashboardCharts);
+});
+</script>
+{% endblock %}

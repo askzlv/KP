@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, pagination as pager, empty_state with context %}
+{% block title %}Поставщики{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Снабжение</span>
+        <h1>Поставщики</h1>
+        <p>Контрагенты, прайс-листы и история поставок.</p>
+    </div>
+    {% if can('suppliers.edit') %}
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('suppliers.create') }}">Новый поставщик</a></div>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" class="filter-row">
+            <label class="search-field">
+                <span>Поиск</span>
+                <input name="q" value="{{ search }}" placeholder="Название, ИНН, контактное лицо">
+            </label>
+            <button class="btn btn-primary" type="submit">Найти</button>
+            <a class="btn btn-ghost" href="{{ url_for('suppliers.index') }}">Сбросить</a>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Поставщик</th><th>ИНН</th><th>Контакт</th><th>Телефон</th><th>Поставок</th><th>Прайсов</th><th>Активен</th><th></th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td><a class="table-link" href="{{ url_for('suppliers.view', supplier_id=row.SupplierID) }}">{{ row.SupplierName }}</a></td>
+                <td>{{ row.INN or '—' }}</td>
+                <td>{{ row.ContactPerson or '—' }}</td>
+                <td>{{ row.Phone or '—' }}</td>
+                <td>{{ row.SuppliesCount }}</td>
+                <td>{{ row.PriceListsCount }}</td>
+                <td>{{ badge('Активен' if row.IsActive else 'Неактивен') }}</td>
+                <td class="table-actions">
+                    <a class="btn btn-ghost btn-xs" href="{{ url_for('suppliers.view', supplier_id=row.SupplierID) }}">Открыть</a>
+                    {% if can('suppliers.edit') %}
+                    <a class="btn btn-ghost btn-xs" href="{{ url_for('suppliers.edit', supplier_id=row.SupplierID) }}">Изменить</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">{{ empty_state('Поставщиков нет', 'Добавьте первого поставщика.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">{{ pager(pagination) }}</div>
+</section>
+{% endblock %}

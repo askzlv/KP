@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}{{ 'Новый поставщик' if mode == 'create' else 'Поставщик' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Снабжение</span>
+        <h1>{{ 'Новый поставщик' if mode == 'create' else 'Редактирование поставщика' }}</h1>
+        <p>Заполните реквизиты и контактные данные.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('suppliers.index') }}">К списку</a></div>
+</div>
+
+<form method="post" class="card form-card">
+    {{ csrf_field() }}
+    <div class="card-body">
+        <div class="form-grid">
+            <label class="field"><span>Наименование <b>*</b></span><input name="supplier_name" value="{{ form.SupplierName or '' }}" required></label>
+            <label class="field"><span>ИНН</span><input name="inn" maxlength="12" value="{{ form.INN or '' }}"></label>
+            <label class="field"><span>Контактное лицо</span><input name="contact_person" value="{{ form.ContactPerson or '' }}"></label>
+            <label class="field"><span>Телефон</span><input name="phone" value="{{ form.Phone or '' }}"></label>
+            <label class="field"><span>E-mail</span><input type="email" name="email" value="{{ form.Email or '' }}"></label>
+            <label class="field field-wide"><span>Адрес</span><input name="address" value="{{ form.Address or '' }}"></label>
+            <label class="check-field field-wide">
+                <input type="checkbox" name="is_active" value="1" {% if form.IsActive == '1' %}checked{% endif %}>
+                <span>Поставщик активен</span>
+            </label>
+        </div>
+    </div>
+    <div class="card-foot form-actions">
+        <a class="btn btn-ghost" href="{{ url_for('suppliers.index') }}">Отмена</a>
+        <button class="btn btn-primary" type="submit">{{ 'Добавить' if mode == 'create' else 'Сохранить' }}</button>
+    </div>
+</form>
+{% endblock %}

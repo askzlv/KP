@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Новое бронирование{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Личный кабинет</span>
+        <h1>Новое бронирование</h1>
+        <p>Выберите инструмент и удобный период. Менеджер подтвердит заявку.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('portal.reservations') }}">Мои брони</a></div>
+</div>
+
+<form method="post" class="card form-card">
+    {{ csrf_field() }}
+    <div class="card-body">
+        <div class="form-grid">
+            <label class="field">
+                <span>Инструмент <b>*</b></span>
+                <select name="instrument_id" required>
+                    <option value="">Выберите инструмент</option>
+                    {% for instrument in instruments %}
+                    <option value="{{ instrument.InstrumentID }}" {% if form.InstrumentID|string == instrument.InstrumentID|string %}selected{% endif %}>{{ instrument.InventoryNumber }} — {{ instrument.InstrumentName }} · {{ fmt_money(instrument.RentalPricePerDay) }}/день</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field"><span>Дата начала <b>*</b></span><input type="date" name="start_date" value="{{ form.StartDate }}" required></label>
+            <label class="field"><span>Дата окончания <b>*</b></span><input type="date" name="end_date" value="{{ form.EndDate }}" required></label>
+            <label class="field field-wide"><span>Комментарий</span><textarea name="comment" rows="3">{{ form.Comment }}</textarea></label>
+        </div>
+    </div>
+    <div class="card-foot form-actions">
+        <a class="btn btn-ghost" href="{{ url_for('portal.reservations') }}">Отмена</a>
+        <button class="btn btn-primary" type="submit">Отправить заявку</button>
+    </div>
+</form>
+{% endblock %}

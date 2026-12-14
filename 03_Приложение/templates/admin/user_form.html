@@ -1,0 +1,97 @@
+﻿{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}{{ 'Новый пользователь' if mode == 'create' else 'Пользователь' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Администрирование</span>
+        <h1>{{ 'Новый пользователь' if mode == 'create' else 'Редактирование пользователя' }}</h1>
+        <p>Роль определяет доступ к разделам и операциям.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('admin.users') }}">К списку</a></div>
+</div>
+
+<form method="post" class="card form-card">
+    {{ csrf_field() }}
+    <div class="card-body">
+        <div class="form-grid">
+            <label class="field"><span>Логин <b>*</b></span><input name="username" value="{{ form.Username or '' }}" {% if mode == 'edit' %}disabled{% endif %} required></label>
+            {% if mode == 'create' %}
+            <label class="field"><span>Пароль <b>*</b></span><input type="password" name="password" minlength="8" required></label>
+            {% endif %}
+            <label class="field">
+                <span>Роль <b>*</b></span>
+                <select name="role_id" id="role-select" required>
+                    <option value="">Выберите роль</option>
+                    {% for role in roles %}
+                    <option value="{{ role.RoleID }}" data-role-code="{{ role.RoleCode }}" {% if form.RoleID|string == role.RoleID|string %}selected{% endif %}>{{ role.RoleName }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field" id="employee-field">
+                <span>Сотрудник</span>
+                <select name="employee_id">
+                    <option value="">Не привязан</option>
+                    {% for employee in employees %}
+                    <option value="{{ employee.EmployeeID }}" {% if form.EmployeeID|string == employee.EmployeeID|string %}selected{% endif %}>{{ employee.EmployeeName }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field" id="client-field">
+                <span>Клиент</span>
+                <select name="client_id">
+                    <option value="">Не привязан</option>
+                    {% for client in clients %}
+                    <option value="{{ client.ClientID }}" {% if form.ClientID|string == client.ClientID|string %}selected{% endif %}>{{ client.ClientName }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            {% if mode == 'edit' %}
+            <label class="check-field field-wide">
+                <input type="checkbox" name="is_active" value="1" {% if form.IsActive == '1' %}checked{% endif %}>
+                <span>Учётная запись активна</span>
+            </label>
+            {% endif %}
+        </div>
+        <p class="hint">Для арендатора обязательна привязка к клиенту, для ролей сотрудников — к сотруднику. Иначе портал или должностные разделы не покажут данные.</p>
+    </div>
+    <div class="card-foot form-actions">
+        <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">Отмена</a>
+        <button class="btn btn-primary" type="submit">{{ 'Создать' if mode == 'create' else 'Сохранить' }}</button>
+    </div>
+</form>
+
+{% if mode == 'edit' %}
+<section class="card card-narrow">
+    <div class="card-head"><h2>Смена пароля</h2></div>
+    <div class="card-body">
+        <form method="post" action="{{ url_for('admin.user_password', user_id=user.UserID) }}" class="inline-form">
+            {{ csrf_field() }}
+            <input type="password" name="password" minlength="8" placeholder="Новый пароль" required>
+            <button class="btn btn-ghost" type="submit">Сменить пароль</button>
+        </form>
+    </div>
+</section>
+{% endif %}
+<script>
+(function () {
+    var select = document.getElementById('role-select');
+    if (!select) { return; }
+    var employeeField = document.getElementById('employee-field');
+    var clientField = document.getElementById('client-field');
+    function sync() {
+        var option = select.options[select.selectedIndex];
+        var isRenter = option && option.dataset.roleCode === 'RENTER';
+        employeeField.style.display = isRenter ? 'none' : '';
+        clientField.style.display = isRenter ? '' : 'none';
+        if (isRenter) {
+            employeeField.querySelector('select').value = '';
+        } else {
+            clientField.querySelector('select').value = '';
+        }
+    }
+    select.addEventListener('change', sync);
+    sync();
+}());
+</script>
+{% endblock %}

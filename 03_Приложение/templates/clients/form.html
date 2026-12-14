@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}{{ 'Новый клиент' if mode == 'create' else 'Клиент' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Клиенты</span>
+        <h1>{{ 'Новый клиент' if mode == 'create' else 'Редактирование клиента' }}</h1>
+        <p>Заполните контактные данные. Для юрлица укажите компанию и ИНН.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('clients.index') }}">К списку</a></div>
+</div>
+
+<form method="post" class="card form-card">
+    {{ csrf_field() }}
+    <div class="card-body">
+        <div class="form-grid">
+            <label class="field">
+                <span>Тип клиента</span>
+                <select name="client_type" data-client-type>
+                    <option value="Физлицо" {% if form.ClientType != 'Юрлицо' %}selected{% endif %}>Физическое лицо</option>
+                    <option value="Юрлицо" {% if form.ClientType == 'Юрлицо' %}selected{% endif %}>Юридическое лицо</option>
+                </select>
+            </label>
+            <label class="field" data-legal-field>
+                <span>Название компании</span>
+                <input name="company_name" value="{{ form.CompanyName or '' }}" placeholder="ООО «Пример»">
+            </label>
+            <label class="field" data-legal-field>
+                <span>ИНН</span>
+                <input name="inn" value="{{ form.INN or '' }}" maxlength="10" inputmode="numeric" placeholder="10 цифр">
+            </label>
+            <label class="field">
+                <span>Фамилия{% if form.ClientType != 'Юрлицо' %} <b>*</b>{% endif %}</span>
+                <input name="last_name" value="{{ form.LastName or '' }}" required>
+            </label>
+            <label class="field">
+                <span>Имя{% if form.ClientType != 'Юрлицо' %} <b>*</b>{% endif %}</span>
+                <input name="first_name" value="{{ form.FirstName or '' }}" required>
+            </label>
+            <label class="field">
+                <span>Отчество</span>
+                <input name="middle_name" value="{{ form.MiddleName or '' }}">
+            </label>
+            <label class="field">
+                <span>Дата рождения</span>
+                <input type="date" name="birth_date" value="{{ form.BirthDate or '' }}">
+            </label>
+            <label class="field">
+                <span>Телефон <b>*</b></span>
+                <input name="phone" value="{{ form.Phone or '' }}" placeholder="+7 999 123-45-67" required>
+            </label>
+            <label class="field">
+                <span>E-mail</span>
+                <input type="email" name="email" value="{{ form.Email or '' }}">
+            </label>
+            <label class="field">
+                <span>Серия паспорта</span>
+                <input name="passport_series" value="{{ form.PassportSeries or '' }}" maxlength="4" placeholder="0000">
+            </label>
+            <label class="field">
+                <span>Номер паспорта</span>
+                <input name="passport_number" value="{{ form.PassportNumber or '' }}" maxlength="6" placeholder="000000">
+            </label>
+            <label class="field field-wide">
+                <span>Адрес</span>
+                <input name="address" value="{{ form.Address or '' }}" placeholder="Город, улица, дом, квартира">
+            </label>
+        </div>
+    </div>
+    <div class="card-foot form-actions">
+        <a class="btn btn-ghost" href="{{ url_for('clients.index') }}">Отмена</a>
+        <button class="btn btn-primary" type="submit">{{ 'Создать клиента' if mode == 'create' else 'Сохранить изменения' }}</button>
+    </div>
+</form>
+{% endblock %}

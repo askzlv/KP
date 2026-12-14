@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state with context %}
+{% block title %}Поставка #{{ supply.SupplyID }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Поставка #{{ supply.SupplyID }}</span>
+        <h1>{{ supply.SupplierName }}</h1>
+        <p>{{ fmt_date(supply.SupplyDate) }} · {{ supply.EmployeeName or '—' }}</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('supplies.index') }}">К списку</a></div>
+</div>
+
+<div class="stat-grid stat-grid-small">
+    <div class="stat-card"><span class="stat-label">Позиций</span><strong>{{ supply.ItemsCount }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Сумма по позициям</span><strong>{{ fmt_money(supply.ItemsTotal) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Итого по документу</span><strong>{{ fmt_money(supply.TotalAmount) }}</strong></div>
+</div>
+
+<section class="card">
+    <div class="card-head"><h2>Состав поставки</h2></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Инструмент</th><th>Инвентарный номер</th><th>Закупочная цена</th></tr></thead>
+            <tbody>
+            {% for item in items %}
+            <tr>
+                <td>{{ item.InstrumentName }}</td>
+                <td>{{ item.InventoryNumber }}</td>
+                <td>{{ fmt_money(item.PurchasePrice) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="3">{{ empty_state('Позиций нет', 'Документ пуст.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if supply.Comment %}<div class="card-body border-top"><p class="muted">{{ supply.Comment }}</p></div>{% endif %}
+</section>
+{% endblock %}

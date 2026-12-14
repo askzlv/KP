@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination as pager, empty_state with context %}
+{% block title %}Поставки{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Снабжение</span>
+        <h1>Поставки</h1>
+        <p>Закупки инструментов у поставщиков и пополнение склада.</p>
+    </div>
+    {% if can('supplies.create') %}
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('supplies.create') }}">Новая поставка</a></div>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" class="filter-row">
+            <label class="search-field">
+                <span>Поиск</span>
+                <input name="q" value="{{ search }}" placeholder="Поставщик или комментарий">
+            </label>
+            <button class="btn btn-primary" type="submit">Найти</button>
+            <a class="btn btn-ghost" href="{{ url_for('supplies.index') }}">Сбросить</a>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Дата</th><th>Поставщик</th><th>Сотрудник</th><th>Позиций</th><th>Сумма</th><th>Комментарий</th><th></th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ fmt_date(row.SupplyDate) }}</td>
+                <td>{{ row.SupplierName }}</td>
+                <td>{{ row.EmployeeName or '—' }}</td>
+                <td>{{ row.ItemsCount }}</td>
+                <td>{{ fmt_money(row.TotalAmount) }}</td>
+                <td>{{ row.Comment or '—' }}</td>
+                <td><a class="btn btn-ghost btn-xs" href="{{ url_for('supplies.view', supply_id=row.SupplyID) }}">Открыть</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7">{{ empty_state('Поставок нет', 'Оформите первую поставку.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">{{ pager(pagination) }}</div>
+</section>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Новый договор{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Аренда</span>
+        <h1>Новый договор</h1>
+        <p>Выберите клиента, период и инструменты. Стоимость рассчитывается автоматически.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('rentals.index') }}">К списку</a></div>
+</div>
+
+<form method="post" class="card form-card" id="rentalForm">
+    {{ csrf_field() }}
+    <div class="card-body">
+        <div class="form-grid">
+            <label class="field">
+                <span>Клиент <b>*</b></span>
+                <select name="client_id" required>
+                    <option value="">Выберите клиента</option>
+                    {% for client in clients %}
+                    <option value="{{ client.ClientID }}" {% if form.ClientID|string == client.ClientID|string %}selected{% endif %}>{{ client.ClientName }}{% if client.Phone %} · {{ client.Phone }}{% endif %}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field">
+                <span>Сотрудник <b>*</b></span>
+                <select name="employee_id" required>
+                    <option value="">Выберите сотрудника</option>
+                    {% for employee in employees %}
+                    <option value="{{ employee.EmployeeID }}" {% if form.EmployeeID|string == employee.EmployeeID|string %}selected{% endif %}>{{ employee.EmployeeName }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field"><span>Дата аренды <b>*</b></span><input type="date" name="rental_date" value="{{ form.RentalDate }}" required></label>
+            <label class="field"><span>Планируемая дата возврата <b>*</b></span><input type="date" name="planned_return_date" value="{{ form.PlannedReturnDate }}" required></label>
+            <label class="field"><span>Залог, ₽</span><input type="number" min="0" step="0.01" name="deposit_amount" value="{{ form.DepositAmount }}" placeholder="Рассчитается по инструментам"></label>
+            <label class="field field-wide"><span>Комментарий</span><textarea name="comment" rows="2">{{ form.Comment }}</textarea></label>
+        </div>
+
+        <div class="section-head">
+            <div><h2>Инструменты</h2><p>Можно добавить несколько позиций в один договор.</p></div>
+            <button class="btn btn-ghost btn-sm" type="button" id="addLine">Добавить строку</button>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data-table line-table">
+                <thead><tr><th>Инструмент</th><th>Ставка</th><th>Количество дней</th><th>Сумма</th><th></th></tr></thead>
+                <tbody id="rentalLines">
+                {% for line in lines %}
+                <tr class="rental-line">
+                    <td>
+                        <select name="instrument_id" class="instrument-select" required>
+                            <option value="">Выберите инструмент</option>
+                            {% for instrument in instruments %}
+                            <option value="{{ instrument.InstrumentID }}"
+                                    data-price="{{ instrument.RentalPricePerDay }}"
+                                    data-deposit="{{ instrument.DepositAmount }}"
+                                    {% if line.InstrumentID|string == instrument.InstrumentID|string %}selected{% endif %}>
+                                {{ instrument.InventoryNumber }} — {{ instrument.InstrumentName }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </td>
+                    <td class="line-rate">—</td>
+                    <td><input type="number" name="days" min="1" value="{{ line.Days or 1 }}" class="days-input" required></td>
+                    <td class="line-total">—</td>
+                    <td><button class="btn btn-ghost btn-xs line-remove" type="button">Удалить</button></td>
+                </tr>
+                {% endfor %}
+                </tbody>
+                <tfoot>
+                <tr><th colspan="3">Итого</th><th id="rentalTotal">0,00 ₽</th><th></th></tr>
+                </tfoot>
+            </table>
+        </div>
+        <p class="hint">Если выбранный период пересекается с бронью, система попросит сначала снять бронирование.</p>
+    </div>
+    <div class="card-foot form-actions">
+        <a class="btn btn-ghost" href="{{ url_for('rentals.index') }}">Отмена</a>
+        <button class="btn btn-primary" type="submit">Оформить договор</button>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const rentalForm = document.getElementById("rentalForm");
+const linesBody = document.getElementById("rentalLines");
+const totalEl = document.getElementById("rentalTotal");
+const addLineBtn = document.getElementById("addLine");
+
+function formatMoney(value) {
+    return new Intl.NumberFormat("ru-RU", {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(value) + " ₽";
+}
+
+function recalc() {
+    let total = 0;
+    linesBody.querySelectorAll(".rental-line").forEach(function (row) {
+        const select = row.querySelector(".instrument-select");
+        const option = select.options[select.selectedIndex];
+        const days = Math.max(1, parseInt(row.querySelector(".days-input").value || "1", 10));
+        const price = option && option.dataset.price ? parseFloat(option.dataset.price) : 0;
+        const amount = price * days;
+        row.querySelector(".line-rate").textContent = price ? formatMoney(price) : "—";
+        row.querySelector(".line-total").textContent = price ? formatMoney(amount) : "—";
+        total += amount;
+    });
+    totalEl.textContent = formatMoney(total);
+}
+
+function bindRow(row) {
+    row.querySelector(".instrument-select").addEventListener("change", recalc);
+    row.querySelector(".days-input").addEventListener("input", recalc);
+    row.querySelector(".line-remove").addEventListener("click", function () {
+        if (linesBody.querySelectorAll(".rental-line").length > 1) row.remove();
+        recalc();
+    });
+}
+
+function addLine() {
+    const template = linesBody.querySelector(".rental-line");
+    const clone = template.cloneNode(true);
+    clone.querySelector(".instrument-select").value = "";
+    clone.querySelector(".days-input").value = "1";
+    clone.querySelector(".line-rate").textContent = "—";
+    clone.querySelector(".line-total").textContent = "—";
+    linesBody.appendChild(clone);
+    bindRow(clone);
+    recalc();
+}
+
+linesBody.querySelectorAll(".rental-line").forEach(bindRow);
+addLineBtn.addEventListener("click", addLine);
+rentalForm.addEventListener("submit", function (event) {
+    const chosen = Array.from(linesBody.querySelectorAll(".instrument-select")).filter(function (el) { return el.value; });
+    if (!chosen.length) {
+        event.preventDefault();
+        alert("Добавьте хотя бы один инструмент.");
+    }
+});
+recalc();
+</script>
+{% endblock %}

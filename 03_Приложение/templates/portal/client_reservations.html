@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty_state, csrf_field with context %}
+{% block title %}Мои бронирования{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Личный кабинет</span>
+        <h1>Мои бронирования</h1>
+        <p>Заявки на инструменты и их статусы.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('portal.reservation_new') }}">Новое бронирование</a></div>
+</div>
+
+<section class="card">
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Инструмент</th><th>Период</th><th>Статус</th><th>Создано</th><th></th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.InstrumentName }}<div class="table-sub">{{ row.InventoryNumber }} · {{ row.CategoryName }}</div></td>
+                <td>{{ fmt_date(row.StartDate) }} — {{ fmt_date(row.EndDate) }}</td>
+                <td>{{ badge(row.Status) }}</td>
+                <td>{{ fmt_datetime(row.CreatedAt) }}</td>
+                <td>
+                    {% if row.Status in ['Новая', 'Подтверждена'] %}
+                    <form method="post" action="{{ url_for('portal.reservation_cancel', reservation_id=row.ReservationID) }}" onsubmit="return confirm('Отменить бронирование?');">
+                        {{ csrf_field() }}
+                        <button class="btn btn-ghost btn-xs" type="submit">Отменить</button>
+                    </form>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">{{ empty_state('Броней нет', 'Создайте заявку на инструмент.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

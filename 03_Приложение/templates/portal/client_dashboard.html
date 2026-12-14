@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty_state with context %}
+{% block title %}Личный кабинет{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Личный кабинет</span>
+        <h1>Здравствуйте, {{ current_user.DisplayName }}</h1>
+        <p>Ваши аренды, бронирования и задолженность.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('portal.reservation_new') }}">Забронировать инструмент</a></div>
+</div>
+
+<div class="stat-grid stat-grid-small">
+    <div class="stat-card"><span class="stat-label">Всего аренд</span><strong>{{ stats.RentalsCount or 0 }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Активные</span><strong>{{ stats.ActiveCount or 0 }}</strong></div>
+    <div class="stat-card stat-warning"><span class="stat-label">Задолженность</span><strong>{{ fmt_money(stats.DebtAmount) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Сумма договоров</span><strong>{{ fmt_money(stats.TotalAmount) }}</strong></div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><h2>Последние аренды</h2><a class="link" href="{{ url_for('portal.rentals') }}">Все аренды</a></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Договор</th><th>Период</th><th>Сумма</th><th>Статус</th></tr></thead>
+                <tbody>
+                {% for row in rentals %}
+                <tr>
+                    <td><a class="table-link" href="{{ url_for('portal.rental_view', rental_id=row.RentalID) }}">{{ row.RentalNumber }}</a><div class="table-sub">{{ row.Instruments }}</div></td>
+                    <td>{{ fmt_date(row.RentalDate) }} — {{ fmt_date(row.PlannedReturnDate) }}</td>
+                    <td>{{ fmt_money(row.TotalAmount) }}</td>
+                    <td>{{ badge(row.Status) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4">{{ empty_state('Аренд нет', 'Оформите бронирование или обратитесь к менеджеру.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-head"><h2>Мои бронирования</h2><a class="link" href="{{ url_for('portal.reservations') }}">Все брони</a></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Инструмент</th><th>Период</th><th>Статус</th></tr></thead>
+                <tbody>
+                {% for row in reservations %}
+                <tr>
+                    <td>{{ row.InstrumentName }}</td>
+                    <td>{{ fmt_date(row.StartDate) }} — {{ fmt_date(row.EndDate) }}</td>
+                    <td>{{ badge(row.Status) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3">{{ empty_state('Броней нет', 'Выберите инструмент и создайте заявку.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

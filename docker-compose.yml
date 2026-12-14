@@ -1,0 +1,78 @@
+name: musicrental
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-MusicRental_Strong123!}"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/1433'"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-MusicRental_Strong123!}"
+    volumes:
+      - "./02_База данных/sql:/scripts:ro"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        SQLCMD=/opt/mssql-tools18/bin/sqlcmd
+        if [ ! -x "$$SQLCMD" ]; then SQLCMD=/opt/mssql-tools/bin/sqlcmd; fi
+        "$$SQLCMD" -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -i /scripts/00_create_database.sql
+        for f in 01_schema.sql 02_functions.sql 03_views.sql 04_procedures.sql 05_triggers.sql 06_seed_data.sql 09_app_schema.sql 10_app_seed.sql 11_role_model_5.sql; do
+          "$$SQLCMD" -S db -U sa -P "$$MSSQL_SA_PASSWORD" -C -d MusicRentalDB -i "/scripts/$$f"
+        done
+    restart: "no"
+
+  notification:
+    build:
+      context: ./03_Приложение
+      dockerfile: microservices/notification_service/Dockerfile
+    environment:
+      DB_CONNECTION_STRING: "DRIVER={ODBC Driver 18 for SQL Server};SERVER=db;DATABASE=MusicRentalDB;UID=sa;PWD=${MSSQL_SA_PASSWORD:-MusicRental_Strong123!};TrustServerCertificate=yes;Encrypt=yes;"
+      DB_TIMEOUT: "5"
+      NOTIFICATION_API_KEY: "${NOTIFICATION_API_KEY:-dev-notification-key}"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    ports:
+      - "5001:5001"
+
+  web:
+    build:
+      context: ./03_Приложение
+      dockerfile: Dockerfile
+    environment:
+      DB_CONNECTION_STRING: "DRIVER={ODBC Driver 18 for SQL Server};SERVER=db;DATABASE=MusicRentalDB;UID=sa;PWD=${MSSQL_SA_PASSWORD:-MusicRental_Strong123!};TrustServerCertificate=yes;Encrypt=yes;"
+      DB_TIMEOUT: "10"
+      SECRET_KEY: "${SECRET_KEY:-change-me-in-production}"
+      JWT_SECRET: "${JWT_SECRET:-change-me-in-production}"
+      NOTIFICATION_SERVICE_URL: "http://notification:5001"
+      NOTIFICATION_API_KEY: "${NOTIFICATION_API_KEY:-dev-notification-key}"
+      ALLOWED_ORIGINS: "http://127.0.0.1:5000,http://localhost:5000"
+      FLASK_HOST: "0.0.0.0"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      notification:
+        condition: service_started
+    ports:
+      - "5000:5000"
+
+volumes:
+  mssql_data:

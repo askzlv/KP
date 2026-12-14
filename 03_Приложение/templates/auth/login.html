@@ -1,0 +1,47 @@
+{% extends "base_auth.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Вход{% endblock %}
+{% block content %}
+<div class="auth-head">
+    <span class="eyebrow">Вход в систему</span>
+    <h2>С возвращением</h2>
+    <p>Используйте рабочую учётную запись или демонстрационный профиль.</p>
+</div>
+<form method="post" action="{{ url_for('auth.login') }}" class="form-stack">
+    {{ csrf_field() }}
+    <input type="hidden" name="next" value="{{ next_url or '' }}">
+    <label class="field">
+        <span>Логин</span>
+        <input name="username" value="{{ username or '' }}" autocomplete="username" required autofocus>
+    </label>
+    <label class="field">
+        <span>Пароль</span>
+        <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Войти</button>
+</form>
+
+<div class="demo-box">
+    <div class="demo-head">
+        <strong>Демонстрационные входы</strong>
+        <span>нажмите, чтобы заполнить</span>
+    </div>
+    <div class="demo-grid">
+        <button type="button" class="demo-chip" data-demo-user="admin" data-demo-pass="Admin123!">
+            <strong>Админ БД</strong><small>admin</small>
+        </button>
+        <button type="button" class="demo-chip" data-demo-user="manager" data-demo-pass="Manager123!">
+            <strong>Менеджер по аренде</strong><small>manager</small>
+        </button>
+        <button type="button" class="demo-chip" data-demo-user="equipment" data-demo-pass="Equipment123!">
+            <strong>Менеджер по оборудованию</strong><small>equipment</small>
+        </button>
+        <button type="button" class="demo-chip" data-demo-user="tech" data-demo-pass="Technician123!">
+            <strong>Техник</strong><small>tech</small>
+        </button>
+        <button type="button" class="demo-chip" data-demo-user="client1" data-demo-pass="Client123!">
+            <strong>Арендатор</strong><small>client1</small>
+        </button>
+    </div>
+</div>
+{% endblock %}

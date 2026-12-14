@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, csrf_field, empty_state with context %}
+{% block title %}{{ client.ClientName }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Клиент #{{ client.ClientID }}</span>
+        <h1>{{ client.ClientName }}</h1>
+        <p>{{ client.ClientType }}{% if client.CompanyName %} · {{ client.CompanyName }}{% endif %}{% if client.IsDeleted %} · архив{% endif %}</p>
+    </div>
+    <div class="page-actions">
+        {% if can('clients.edit') %}
+        <a class="btn btn-ghost" href="{{ url_for('clients.edit', client_id=client.ClientID) }}">Изменить</a>
+        {% endif %}
+        {% if can('rentals.create') %}
+        <a class="btn btn-primary" href="{{ url_for('rentals.create', client_id=client.ClientID) }}">Оформить аренду</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stat-grid stat-grid-small">
+    <div class="stat-card"><span class="stat-label">Всего аренд</span><strong>{{ totals.RentalsCount or 0 }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Сумма договоров</span><strong>{{ fmt_money(totals.TotalRentals) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Пени</span><strong>{{ fmt_money(totals.TotalPenalties) }}</strong></div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><h2>Контакты</h2></div>
+        <div class="card-body">
+            <dl class="detail-list">
+                <div><dt>Телефон</dt><dd>{{ client.Phone or '—' }}</dd></div>
+                <div><dt>E-mail</dt><dd>{{ client.Email or '—' }}</dd></div>
+                <div><dt>Дата рождения</dt><dd>{{ fmt_date(client.BirthDate) }}</dd></div>
+                <div><dt>Паспорт</dt><dd>{{ client.Passport or '—' }}</dd></div>
+                <div><dt>Адрес</dt><dd>{{ client.Address or '—' }}</dd></div>
+                <div><dt>Регистрация</dt><dd>{{ fmt_date(client.RegistrationDate) }}</dd></div>
+                {% if client.INN %}<div><dt>ИНН</dt><dd>{{ client.INN }}</dd></div>{% endif %}
+            </dl>
+            {% if not can('clients.pii') %}
+            <p class="hint">Персональные данные частично скрыты для вашей роли.</p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-head"><h2>Быстрые действия</h2></div>
+        <div class="card-body action-stack">
+            {% if can('reservations.create') %}
+            <a class="action-link" href="{{ url_for('reservations.create', client_id=client.ClientID) }}">Забронировать инструмент</a>
+            {% endif %}
+            {% if can('clients.delete') and not client.IsDeleted %}
+            <form method="post" action="{{ url_for('clients.delete', client_id=client.ClientID) }}"
+                  onsubmit="return confirm('Переместить клиента в архив?');">
+                {{ csrf_field() }}
+                <button class="action-link action-link-danger" type="submit">Переместить в архив</button>
+            </form>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<section class="card">
+    <div class="card-head"><div><h2>История аренды</h2><p>Последние 10 договоров</p></div><a class="link" href="{{ url_for('rentals.index', q=client.ClientName) }}">Все договоры</a></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Номер</th><th>Дата</th><th>План возврата</th><th>Сумма</th><th>Долг</th><th>Статус</th></tr></thead>
+            <tbody>
+            {% for row in rentals %}
+            <tr>
+                <td><a class="table-link" href="{{ url_for('rentals.view', rental_id=row.RentalID) }}">{{ row.RentalNumber }}</a></td>
+                <td>{{ fmt_date(row.RentalDate) }}</td>
+                <td>{{ fmt_date(row.PlannedReturnDate) }}</td>
+                <td>{{ fmt_money(row.TotalAmount) }}</td>
+                <td>{{ fmt_money(row.DebtAmount) }}</td>
+                <td>{{ badge(row.Status) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6">{{ empty_state('Аренд пока нет', 'Оформите первый договор для клиента.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><h2>Бронирования</h2></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Инструмент</th><th>Период</th><th>Статус</th></tr></thead>
+                <tbody>
+                {% for row in reservations %}
+                <tr>
+                    <td>{{ row.InstrumentName }}</td>
+                    <td>{{ fmt_date(row.StartDate) }} — {{ fmt_date(row.EndDate) }}</td>
+                    <td>{{ badge(row.Status) }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="3">{{ empty_state('Броней нет', 'Клиент пока не бронировал инструменты.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-head"><h2>Платежи</h2></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Дата</th><th>Договор</th><th>Сумма</th><th>Тип</th></tr></thead>
+                <tbody>
+                {% for row in payments %}
+                <tr>
+                    <td>{{ fmt_datetime(row.PaymentDate) }}</td>
+                    <td>{{ row.RentalNumber }}</td>
+                    <td>{{ fmt_money(row.Amount) }}</td>
+                    <td>{{ row.PaymentType }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="4">{{ empty_state('Платежей нет', 'По клиенту ещё не было оплат.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Настройки{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Аккаунт</span>
+        <h1>Настройки интерфейса</h1>
+        <p>Параметры сохраняются на сервере и применяются на всех устройствах.</p>
+    </div>
+</div>
+
+<section class="card card-narrow">
+    <div class="card-head"><h2>Оформление и данные</h2></div>
+    <div class="card-body">
+        <form method="post" action="{{ url_for('auth.settings') }}" class="form-grid">
+            {{ csrf_field() }}
+            <label class="field">
+                <span>Тема</span>
+                <select name="theme">
+                    <option value="light" {% if settings.Theme == 'light' %}selected{% endif %}>Светлая</option>
+                    <option value="dark" {% if settings.Theme == 'dark' %}selected{% endif %}>Тёмная</option>
+                    <option value="system" {% if settings.Theme == 'system' %}selected{% endif %}>Как в системе</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Язык</span>
+                <select name="language">
+                    <option value="ru" {% if settings.Language == 'ru' %}selected{% endif %}>Русский</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Формат даты</span>
+                <select name="date_format">
+                    <option value="dd.MM.yyyy" {% if settings.DateFormat == 'dd.MM.yyyy' %}selected{% endif %}>дд.мм.гггг</option>
+                    <option value="yyyy-MM-dd" {% if settings.DateFormat == 'yyyy-MM-dd' %}selected{% endif %}>гггг-мм-дд</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Валюта</span>
+                <select name="currency">
+                    <option value="RUB" {% if settings.Currency == 'RUB' %}selected{% endif %}>RUB — рубль</option>
+                </select>
+            </label>
+            <label class="field">
+                <span>Строк на странице</span>
+                <select name="page_size">
+                    {% for size in (10, 20, 30, 50) %}
+                    <option value="{{ size }}" {% if settings.PageSize == size %}selected{% endif %}>{{ size }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit">Сохранить настройки</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="card card-narrow">
+    <div class="card-head"><h2>Горячие клавиши</h2></div>
+    <div class="card-body">
+        <div class="hotkey-grid">
+            <div><kbd>Ctrl</kbd> + <kbd>K</kbd><span>Поиск клиента</span></div>
+            <div><kbd>N</kbd><span>Новый договор</span></div>
+            <div><kbd>C</kbd><span>Новый клиент</span></div>
+            <div><kbd>I</kbd><span>Новый инструмент</span></div>
+            <div><kbd>R</kbd><span>Новое бронирование</span></div>
+            <div><kbd>?</kbd><span>Показать подсказку</span></div>
+            <div><kbd>Esc</kbd><span>Закрыть меню</span></div>
+            <div><kbd>Alt</kbd> + <kbd>T</kbd><span>Сменить тему</span></div>
+        </div>
+    </div>
+</section>
+{% endblock %}

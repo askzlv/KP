@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, pagination as pager, empty_state with context %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Администрирование</span>
+        <h1>Пользователи</h1>
+        <p>Пять учётных записей: администратор БД, менеджер по аренде, менеджер по оборудованию, техник и арендатор.</p>
+    </div>
+    {% if can('users.manage') %}
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('admin.user_create') }}">Новый пользователь</a></div>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" class="filter-row">
+            <label class="search-field">
+                <span>Поиск</span>
+                <input name="q" value="{{ search }}" placeholder="Логин, сотрудник, роль">
+            </label>
+            <label class="field field-compact">
+                <span>Активность</span>
+                <select name="active">
+                    <option value="">Все</option>
+                    <option value="1" {% if active == '1' %}selected{% endif %}>Активные</option>
+                    <option value="0" {% if active == '0' %}selected{% endif %}>Заблокированные</option>
+                </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Показать</button>
+            <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">Сбросить</a>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>ID</th><th>Логин</th><th>Роль</th><th>Сотрудник</th><th>Активен</th><th>Создан</th><th>Последний вход</th><th></th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.UserID }}</td>
+                <td>{{ row.Username }}</td>
+                <td><span class="badge badge-neutral">{{ row.RoleName }}</span></td>
+                <td>{{ row.EmployeeName or '—' }}</td>
+                <td>{{ badge('Активен' if row.IsActive else 'Заблокирован') }}</td>
+                <td>{{ fmt_date(row.CreatedAt) }}</td>
+                <td>{{ fmt_datetime(row.LastLoginAt) }}</td>
+                <td class="table-actions">
+                    {% if can('users.manage') %}
+                    <a class="btn btn-ghost btn-xs" href="{{ url_for('admin.user_edit', user_id=row.UserID) }}">Изменить</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">{{ empty_state('Пользователей нет', 'Создайте первую учётную запись.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">{{ pager(pagination) }}</div>
+</section>
+{% endblock %}

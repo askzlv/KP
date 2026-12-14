@@ -1,0 +1,3 @@
+﻿LastName,FirstName,MiddleName,BirthDate,Phone,Email,PassportSeries,PassportNumber,Address
+Тестов,Алексей,Игоревич,1995-04-12,+79002000001,alexey.testov@example.com,4520,654321,"г. Москва, ул. Тестовая, д. 1"
+Импортова,Мария,Сергеевна,1998-11-03,+79002000002,maria.importova@example.com,,,"г. Москва, ул. Примерная, д. 2"

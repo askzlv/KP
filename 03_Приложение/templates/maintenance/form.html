@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Обслуживание{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Склад</span>
+        <h1>Новое обслуживание</h1>
+        <p>Инструмент будет переведён в статус «На обслуживании».</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('maintenance.index') }}">К списку</a></div>
+</div>
+
+<form method="post" class="card form-card">
+    {{ csrf_field() }}
+    <div class="card-body">
+        <div class="form-grid">
+            <label class="field">
+                <span>Инструмент <b>*</b></span>
+                <select name="instrument_id" required>
+                    <option value="">Выберите инструмент</option>
+                    {% for instrument in instruments %}
+                    <option value="{{ instrument.InstrumentID }}" {% if form.InstrumentID|string == instrument.InstrumentID|string %}selected{% endif %}>{{ instrument.InventoryNumber }} — {{ instrument.InstrumentName }} ({{ instrument.Status }})</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field"><span>Дата начала <b>*</b></span><input type="date" name="start_date" value="{{ form.StartDate }}" required></label>
+            <label class="field">
+                <span>Ответственный</span>
+                <select name="employee_id">
+                    <option value="">Не указан</option>
+                    {% for employee in employees %}
+                    <option value="{{ employee.EmployeeID }}" {% if form.EmployeeID|string == employee.EmployeeID|string %}selected{% endif %}>{{ employee.EmployeeName }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field"><span>Стоимость, ₽</span><input type="number" name="cost" min="0" step="0.01" value="{{ form.Cost or '0' }}"></label>
+            <label class="field field-wide"><span>Описание работ <b>*</b></span><textarea name="description" rows="4" required>{{ form.Description }}</textarea></label>
+        </div>
+    </div>
+    <div class="card-foot form-actions">
+        <a class="btn btn-ghost" href="{{ url_for('maintenance.index') }}">Отмена</a>
+        <button class="btn btn-primary" type="submit">Отправить на обслуживание</button>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Безопасность{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Аккаунт</span>
+        <h1>Безопасность</h1>
+        <p>Смена пароля и сведения о текущей учётной записи.</p>
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><h2>Профиль</h2></div>
+        <div class="card-body">
+            <dl class="detail-list">
+                <div><dt>Пользователь</dt><dd>{{ current_user.Username }}</dd></div>
+                <div><dt>Отображаемое имя</dt><dd>{{ current_user.DisplayName }}</dd></div>
+                <div><dt>Роль</dt><dd>{{ current_user.RoleName }}</dd></div>
+                <div><dt>Последний вход</dt><dd>{{ fmt_datetime(current_user.LastLoginAt) }}</dd></div>
+                <div><dt>Алгоритм пароля</dt><dd>{{ current_user.PasswordAlgorithm or 'SHA2_256' }}</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-head"><h2>Сменить пароль</h2></div>
+        <div class="card-body">
+            <form method="post" action="{{ url_for('auth.profile') }}" class="form-stack">
+                {{ csrf_field() }}
+                <label class="field"><span>Текущий пароль</span><input type="password" name="old_password" required></label>
+                <label class="field"><span>Новый пароль</span><input type="password" name="new_password" minlength="8" required></label>
+                <label class="field"><span>Повтор нового пароля</span><input type="password" name="repeat_password" minlength="8" required></label>
+                <button class="btn btn-primary" type="submit">Сохранить пароль</button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}

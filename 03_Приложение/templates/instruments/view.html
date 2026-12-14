@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, csrf_field, empty_state with context %}
+{% block title %}{{ instrument.InstrumentName }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Инструмент #{{ instrument.InventoryNumber }}</span>
+        <h1>{{ instrument.InstrumentName }}</h1>
+        <p>{{ instrument.CategoryName }}</p>
+    </div>
+    <div class="page-actions">
+        {% if can('instruments.edit') %}
+        <a class="btn btn-ghost" href="{{ url_for('instruments.edit', instrument_id=instrument.InstrumentID) }}">Изменить</a>
+        {% endif %}
+        {% if can('rentals.create') and instrument.Status == 'Доступен' %}
+        <a class="btn btn-primary" href="{{ url_for('rentals.create') }}">В аренду</a>
+        {% endif %}
+        {% if can('maintenance.create') %}
+        <a class="btn btn-ghost" href="{{ url_for('maintenance.create', instrument_id=instrument.InstrumentID) }}">На обслуживание</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><h2>Паспорт инструмента</h2></div>
+        <div class="card-body">
+            <dl class="detail-list">
+                <div><dt>Инвентарный номер</dt><dd>{{ instrument.InventoryNumber }}</dd></div>
+                <div><dt>Производитель</dt><dd>{{ instrument.ManufacturerName }}</dd></div>
+                <div><dt>Модель</dt><dd>{{ instrument.ModelName }}</dd></div>
+                <div><dt>Серийный номер</dt><dd>{{ instrument.SerialNumber or '—' }}</dd></div>
+                <div><dt>Дата покупки</dt><dd>{{ fmt_date(instrument.PurchaseDate) }}</dd></div>
+                <div><dt>Стоимость покупки</dt><dd>{{ fmt_money(instrument.PurchasePrice) }}</dd></div>
+                <div><dt>Ставка в день</dt><dd>{{ fmt_money(instrument.RentalPricePerDay) }}</dd></div>
+                <div><dt>Залог</dt><dd>{{ fmt_money(instrument.DepositAmount) }}</dd></div>
+                <div><dt>Состояние</dt><dd>{{ badge(instrument.ConditionStatus) }}</dd></div>
+                <div><dt>Статус</dt><dd>{{ badge(instrument.Status) }}</dd></div>
+            </dl>
+            {% if instrument.Description %}<p class="muted">{{ instrument.Description }}</p>{% endif %}
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-head"><h2>Изменить статус</h2></div>
+        <div class="card-body">
+            {% if can('instruments.status') %}
+            <form method="post" action="{{ url_for('instruments.status', instrument_id=instrument.InstrumentID) }}" class="form-stack">
+                {{ csrf_field() }}
+                <label class="field">
+                    <span>Новый статус</span>
+                    <select name="status">
+                        {% for value in ['Доступен', 'На обслуживании', 'Списан'] %}
+                        <option value="{{ value }}" {% if instrument.Status == value %}selected{% endif %}>{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <p class="hint">Статус «Арендован» устанавливается автоматически при оформлении договора.</p>
+                <button class="btn btn-primary" type="submit">Применить</button>
+            </form>
+            {% else %}
+            <p class="muted">У вашей роли нет права изменять статус инструмента.</p>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+<section class="card">
+    <div class="card-head"><div><h2>История аренды</h2><p>Последние 15 операций</p></div></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Договор</th><th>Клиент</th><th>Дата</th><th>План</th><th>Дней</th><th>Сумма</th><th>Статус</th></tr></thead>
+            <tbody>
+            {% for row in history %}
+            <tr>
+                <td><a class="table-link" href="{{ url_for('rentals.view', rental_id=row.RentalID) }}">{{ row.RentalNumber }}</a></td>
+                <td>{{ row.ClientName }}</td>
+                <td>{{ fmt_date(row.RentalDate) }}</td>
+                <td>{{ fmt_date(row.PlannedReturnDate) }}</td>
+                <td>{{ row.RentalDays }}</td>
+                <td>{{ fmt_money(row.LineAmount) }}</td>
+                <td>{{ badge(row.RentalStatus) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7">{{ empty_state('Инструмент ещё не арендовали', 'История появится после первого договора.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card">
+    <div class="card-head"><div><h2>Обслуживание</h2><p>Ремонт и профилактика</p></div></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Начало</th><th>Окончание</th><th>Описание</th><th>Стоимость</th><th>Статус</th><th>Сотрудник</th></tr></thead>
+            <tbody>
+            {% for row in maintenance %}
+            <tr>
+                <td>{{ fmt_date(row.StartDate) }}</td>
+                <td>{{ fmt_date(row.EndDate) }}</td>
+                <td>{{ row.Description }}</td>
+                <td>{{ fmt_money(row.Cost) }}</td>
+                <td>{{ badge(row.Status) }}</td>
+                <td>{{ row.EmployeeName or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6">{{ empty_state('Обслуживания не было', 'Инструмент пока не отправляли в ремонт.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

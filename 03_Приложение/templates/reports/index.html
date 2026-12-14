@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty_state with context %}
+{% block title %}Отчёты{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Аналитика</span>
+        <h1>Отчёты</h1>
+        <p>Показатели за период и экспорт данных для дальнейшего анализа.</p>
+    </div>
+    <div class="page-actions">
+        {% if can('reports.export') %}
+        <a class="btn btn-ghost" href="{{ url_for('reports.export_csv', report_name='revenue_by_month', date_from=date_from, date_to=date_to) }}">CSV: выручка</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" class="filter-row">
+            <label class="field field-compact"><span>С даты</span><input type="date" name="date_from" value="{{ date_from }}"></label>
+            <label class="field field-compact"><span>По дату</span><input type="date" name="date_to" value="{{ date_to }}"></label>
+            <button class="btn btn-primary" type="submit">Применить</button>
+            <a class="btn btn-ghost" href="{{ url_for('reports.index') }}">Сбросить</a>
+            <span class="hint">Период влияет на сводку и экспорт; графики используют накопленные данные.</span>
+        </form>
+    </div>
+</section>
+
+<div class="stat-grid">
+    <div class="stat-card"><span class="stat-label">Договоров</span><strong>{{ data.summary.RentalsCount or 0 }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Выручка</span><strong>{{ fmt_money(data.summary.TotalRevenue) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Пени</span><strong>{{ fmt_money(data.summary.PenaltyRevenue) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Оплачено</span><strong>{{ fmt_money(data.summary.PaidAmount) }}</strong></div>
+    <div class="stat-card stat-warning"><span class="stat-label">Долг</span><strong>{{ fmt_money(data.summary.DebtAmount) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Средний чек</span><strong>{{ fmt_money(data.summary.AvgRental) }}</strong></div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><div><h2>Выручка по месяцам</h2><p>Аренда и пени</p></div></div>
+        <div class="card-body chart-body"><canvas id="reportRevenueChart" height="130"></canvas></div>
+    </section>
+    <section class="card">
+        <div class="card-head"><div><h2>Доход по категориям</h2><p>Топ категорий</p></div></div>
+        <div class="card-body chart-body"><canvas id="reportCategoryChart" height="130"></canvas></div>
+    </section>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><div><h2>Загрузка инструментов</h2><p>Топ по выручке</p></div></div>
+        <div class="card-body chart-body"><canvas id="reportUtilizationChart" height="130"></canvas></div>
+    </section>
+    <section class="card">
+        <div class="card-head"><div><h2>Воронка бронирований</h2><p>Статусы заявок</p></div></div>
+        <div class="card-body chart-body"><canvas id="reportFunnelChart" height="130"></canvas></div>
+    </section>
+</div>
+
+<section class="card">
+    <div class="card-head"><div><h2>Выручка по месяцам</h2></div>
+        {% if can('reports.export') %}<a class="link" href="{{ url_for('reports.export_csv', report_name='revenue_by_month') }}">Экспорт CSV</a>{% endif %}
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Месяц</th><th>Договоров</th><th>Аренда</th><th>Пени</th><th>Итого</th></tr></thead>
+            <tbody>
+            {% for row in data.monthly %}
+            <tr><td>{{ row.RentalMonth }}</td><td>{{ row.RentalsCount }}</td><td>{{ fmt_money(row.RentalRevenue) }}</td><td>{{ fmt_money(row.PenaltyRevenue) }}</td><td>{{ fmt_money(row.TotalRevenue) }}</td></tr>
+            {% else %}
+            <tr><td colspan="5">{{ empty_state('Данных нет', 'За выбранный период операций не было.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><div><h2>Категории</h2></div>{% if can('reports.export') %}<a class="link" href="{{ url_for('reports.export_csv', report_name='category_revenue') }}">CSV</a>{% endif %}</div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Категория</th><th>Аренд</th><th>Дней</th><th>Доход</th><th>Средний чек</th></tr></thead>
+                <tbody>
+                {% for row in data.categories %}
+                <tr><td>{{ row.CategoryName }}</td><td>{{ row.RentalsCount }}</td><td>{{ row.RentalDays }}</td><td>{{ fmt_money(row.Revenue) }}</td><td>{{ fmt_money(row.AvgLineAmount) }}</td></tr>
+                {% else %}
+                <tr><td colspan="5">{{ empty_state('Нет данных', 'Пока нет аренд по категориям.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-head"><div><h2>Загрузка инструментов</h2></div>{% if can('reports.export') %}<a class="link" href="{{ url_for('reports.export_csv', report_name='instrument_utilization') }}">CSV</a>{% endif %}</div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Инструмент</th><th>Аренд</th><th>Дней</th><th>Доход</th><th>Загрузка</th></tr></thead>
+                <tbody>
+                {% for row in data.utilization %}
+                <tr><td>{{ row.InstrumentName }}<div class="table-sub">{{ row.CategoryName }}</div></td><td>{{ row.RentalCount }}</td><td>{{ row.TotalRentalDays }}</td><td>{{ fmt_money(row.Revenue) }}</td><td>{{ row.UtilizationPercent }}%</td></tr>
+                {% else %}
+                <tr><td colspan="5">{{ empty_state('Нет данных', 'Нет статистики по инструментам.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><div><h2>Состояние склада</h2></div>{% if can('reports.export') %}<a class="link" href="{{ url_for('reports.export_csv', report_name='inventory_status') }}">CSV</a>{% endif %}</div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Статус</th><th>Инструментов</th><th>Сумма ставок</th></tr></thead>
+                <tbody>
+                {% for row in data.statuses %}
+                <tr><td>{{ badge(row.Status) }}</td><td>{{ row.InstrumentsCount }}</td><td>{{ fmt_money(row.DailyRateSum) }}</td></tr>
+                {% else %}
+                <tr><td colspan="3">{{ empty_state('Нет данных', 'Склад пуст.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-head"><div><h2>Воронка бронирований</h2></div>{% if can('reports.export') %}<a class="link" href="{{ url_for('reports.export_csv', report_name='reservations') }}">CSV</a>{% endif %}</div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Статус</th><th>Количество</th><th>Средняя длительность</th></tr></thead>
+                <tbody>
+                {% for row in data.funnel %}
+                <tr><td>{{ badge(row.Status) }}</td><td>{{ row.ReservationsCount }}</td><td>{{ row.AvgDays }} дн.</td></tr>
+                {% else %}
+                <tr><td colspan="3">{{ empty_state('Нет данных', 'Бронирований пока нет.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="card">
+    <div class="card-head"><div><h2>Должники</h2><p>Топ по задолженности</p></div>{% if can('reports.export') %}<a class="link" href="{{ url_for('reports.export_csv', report_name='debtors') }}">CSV</a>{% endif %}</div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Договор</th><th>Клиент</th><th>Дата</th><th>План возврата</th><th>Долг</th><th>Статус</th></tr></thead>
+            <tbody>
+            {% for row in data.debtors %}
+            <tr>
+                <td><a class="table-link" href="{{ url_for('rentals.view', rental_id=row.RentalID) }}">{{ row.RentalNumber }}</a></td>
+                <td>{{ row.ClientName }}</td>
+                <td>{{ fmt_date(row.RentalDate) }}</td>
+                <td>{{ fmt_date(row.PlannedReturnDate) }}</td>
+                <td>{{ fmt_money(row.DebtAmount) }}</td>
+                <td>{{ badge(row.Status) }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6">{{ empty_state('Должников нет', 'Задолженность отсутствует.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><div><h2>Качество инструментов</h2><p>Повреждения и обслуживание</p></div></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Инструмент</th><th>Возвратов</th><th>С ущербом</th><th>Обслуживаний</th><th>Ущерб</th></tr></thead>
+                <tbody>
+                {% for row in data.quality %}
+                <tr><td>{{ row.InstrumentName }}<div class="table-sub">{{ row.CategoryName }}</div></td><td>{{ row.ReturnsCount }}</td><td>{{ row.DamageReturns }}</td><td>{{ row.MaintenanceCount }}</td><td>{{ fmt_money(row.DamageFees) }}</td></tr>
+                {% else %}
+                <tr><td colspan="5">{{ empty_state('Нет данных', 'Повреждений и обслуживания не было.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-head"><div><h2>Показатели сотрудников</h2><p>Договоры и выручка</p></div></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Сотрудник</th><th>Договоров</th><th>Выручка</th><th>Средний чек</th></tr></thead>
+                <tbody>
+                {% for row in data.employees %}
+                <tr><td>{{ row.EmployeeName }}<div class="table-sub">{{ row.PositionName }}</div></td><td>{{ row.RentalsCount }}</td><td>{{ fmt_money(row.Revenue) }}</td><td>{{ fmt_money(row.AvgRental) }}</td></tr>
+                {% else %}
+                <tr><td colspan="4">{{ empty_state('Нет данных', 'Операций сотрудников пока нет.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const reportCharts = {{ charts_json|safe }};
+document.addEventListener("DOMContentLoaded", function () {
+    if (window.MRCharts) window.MRCharts.reports(reportCharts);
+});
+</script>
+{% endblock %}

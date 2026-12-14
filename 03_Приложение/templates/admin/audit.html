@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import pagination as pager, empty_state, badge with context %}
+{% block title %}Аудит{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Администрирование</span>
+        <h1>Журнал аудита</h1>
+        <p>Действия пользователей и изменения данных.</p>
+    </div>
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" action="{{ url_for('admin.audit_log') }}" class="filter-row">
+            <label class="search-field">
+                <span>Поиск</span>
+                <input name="q" value="{{ search }}" placeholder="Пользователь, таблица, запись">
+            </label>
+            <label class="field field-compact">
+                <span>Действие</span>
+                <select name="action">
+                    <option value="">Все</option>
+                    {% for row in actions %}
+                    <option value="{{ row.ActionType }}" {% if action == row.ActionType %}selected{% endif %}>{{ row.ActionType }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Показать</button>
+            <a class="btn btn-ghost" href="{{ url_for('admin.audit_log') }}">Сбросить</a>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Когда</th><th>Пользователь</th><th>Действие</th><th>Объект</th><th>Запись</th><th>Было</th><th>Стало</th><th>IP</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ fmt_datetime(row.ActionDate) }}</td>
+                <td>{{ row.UserName or '—' }}</td>
+                <td><span class="badge badge-neutral">{{ row.ActionType }}</span></td>
+                <td>{{ row.TableName or '—' }}</td>
+                <td>{{ row.RecordID or '—' }}</td>
+                <td class="cell-preview">{{ row.OldValuePreview or '—' }}</td>
+                <td class="cell-preview">{{ row.NewValuePreview or '—' }}</td>
+                <td>{{ row.IPAddress or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">{{ empty_state('Записей нет', 'Действия пользователей появятся здесь.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">{{ pager(pagination) }}</div>
+</section>
+{% endblock %}

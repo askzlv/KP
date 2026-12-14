@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, empty_state with context %}
+{% block title %}{{ rental.RentalNumber }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Договор #{{ rental.RentalNumber }}</span>
+        <h1>{{ rental.RentalNumber }}</h1>
+        <p>{{ fmt_date(rental.RentalDate) }} — {{ fmt_date(rental.PlannedReturnDate) }}</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('portal.rentals') }}">К списку</a></div>
+</div>
+
+<div class="stat-grid stat-grid-small">
+    <div class="stat-card"><span class="stat-label">Сумма</span><strong>{{ fmt_money(rental.TotalAmount) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Оплачено</span><strong>{{ fmt_money(rental.PaidAmount) }}</strong></div>
+    <div class="stat-card stat-warning"><span class="stat-label">Долг</span><strong>{{ fmt_money(rental.DebtAmount) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Статус</span><strong>{{ badge(rental.Status) }}</strong></div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><h2>Состав договора</h2></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Инструмент</th><th>Дней</th><th>Сумма</th></tr></thead>
+                <tbody>
+                {% for item in items %}
+                <tr><td>{{ item.InstrumentName }}<div class="table-sub">{{ item.InventoryNumber }}</div></td><td>{{ item.RentalDays }}</td><td>{{ fmt_money(item.LineAmount) }}</td></tr>
+                {% else %}
+                <tr><td colspan="3">{{ empty_state('Позиций нет', 'Договор пуст.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-head"><h2>Платежи</h2></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Дата</th><th>Сумма</th><th>Тип</th></tr></thead>
+                <tbody>
+                {% for payment in payments %}
+                <tr><td>{{ fmt_datetime(payment.PaymentDate) }}</td><td>{{ fmt_money(payment.Amount) }}</td><td>{{ payment.PaymentType }}</td></tr>
+                {% else %}
+                <tr><td colspan="3">{{ empty_state('Платежей нет', 'Оплата ещё не вносилась.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

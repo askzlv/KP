@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, csrf_field, empty_state with context %}
+{% block title %}{{ rental.RentalNumber }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Договор #{{ rental.RentalID }}</span>
+        <h1>{{ rental.RentalNumber }}</h1>
+        <p>{{ rental.ClientName }} · {{ rental.EmployeeName }} · {{ fmt_date(rental.RentalDate) }}</p>
+    </div>
+    <div class="page-actions">
+        <span class="badge badge-lg">{{ badge(rental.Status) }}</span>
+        {% if can('rentals.view') %}
+        <form method="post" action="{{ url_for('rentals.notify_client', rental_id=rental.RentalID) }}">
+            {{ csrf_field() }}
+            <button class="btn btn-ghost" type="submit">Напомнить клиенту</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<div class="stat-grid stat-grid-small">
+    <div class="stat-card"><span class="stat-label">Сумма договора</span><strong>{{ fmt_money(rental.TotalAmount) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Оплачено</span><strong>{{ fmt_money(rental.PaidAmount) }}</strong></div>
+    <div class="stat-card stat-warning"><span class="stat-label">Долг</span><strong>{{ fmt_money(rental.DebtAmount) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Залог</span><strong>{{ fmt_money(rental.DepositBalance) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Пени</span><strong>{{ fmt_money(rental.PenaltyAmount) }}</strong></div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><h2>Условия договора</h2></div>
+        <div class="card-body">
+            <dl class="detail-list">
+                <div><dt>Клиент</dt><dd><a class="link" href="{{ url_for('clients.view', client_id=rental.ClientID) }}">{{ rental.ClientName }}</a></dd></div>
+                <div><dt>Сотрудник</dt><dd>{{ rental.EmployeeName }}</dd></div>
+                <div><dt>Дата аренды</dt><dd>{{ fmt_date(rental.RentalDate) }}</dd></div>
+                <div><dt>План возврата</dt><dd>{{ fmt_date(rental.PlannedReturnDate) }}</dd></div>
+                <div><dt>Фактический возврат</dt><dd>{{ fmt_date(rental.ActualReturnDate) }}</dd></div>
+                <div><dt>Позиций</dt><dd>{{ rental.ItemsCount }}</dd></div>
+                <div><dt>Залог по договору</dt><dd>{{ fmt_money(rental.DepositAmount) }}</dd></div>
+                <div><dt>Остаток залога</dt><dd>{{ fmt_money(rental.DepositBalance) }}</dd></div>
+            </dl>
+            {% if rental.Comment %}<div class="note-block">{{ rental.Comment }}</div>{% endif %}
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-head"><h2>Состав договора</h2></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Инструмент</th><th>Ставка</th><th>Дней</th><th>Сумма</th><th>Состояние при возврате</th></tr></thead>
+                <tbody>
+                {% for item in items %}
+                <tr>
+                    <td><a class="table-link" href="{{ url_for('instruments.view', instrument_id=item.InstrumentID) }}">{{ item.InstrumentName }}</a><div class="table-sub">{{ item.InventoryNumber }}</div></td>
+                    <td>{{ fmt_money(item.DailyRate) }}</td>
+                    <td>{{ item.RentalDays }}</td>
+                    <td>{{ fmt_money(item.LineAmount) }}</td>
+                    <td>{{ item.ReturnCondition or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">{{ empty_state('Позиций нет', 'Договор пуст.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head"><h2>Платежи</h2></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Дата</th><th>Сумма</th><th>Способ</th><th>Тип</th><th>Комментарий</th></tr></thead>
+                <tbody>
+                {% for payment in payments %}
+                <tr>
+                    <td>{{ fmt_datetime(payment.PaymentDate) }}</td>
+                    <td>{{ fmt_money(payment.Amount) }}</td>
+                    <td>{{ payment.PaymentMethod }}</td>
+                    <td>{{ payment.PaymentType }}</td>
+                    <td>{{ payment.Comment or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5">{{ empty_state('Платежей нет', 'Внесите оплату или залог.') }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if can('payments.create') and rental.Status in ['Активна', 'Просрочена'] %}
+        <div class="card-body border-top">
+            <h3>Добавить платёж</h3>
+            <form method="post" action="{{ url_for('rentals.add_payment', rental_id=rental.RentalID) }}" class="form-grid">
+                {{ csrf_field() }}
+                <label class="field"><span>Сумма, ₽</span><input type="number" name="amount" min="0.01" step="0.01" required></label>
+                <label class="field">
+                    <span>Способ</span>
+                    <select name="payment_method">
+                        {% for value in ['Карта', 'Наличные', 'Перевод', 'Зачёт залога'] %}
+                        <option value="{{ value }}">{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Тип</span>
+                    <select name="payment_type">
+                        {% for value in ['Аренда', 'Доплата', 'Залог', 'Возврат залога', 'Штраф'] %}
+                        <option value="{{ value }}">{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="field field-wide"><span>Комментарий</span><input name="comment"></label>
+                <div class="form-actions"><button class="btn btn-primary" type="submit">Зарегистрировать</button></div>
+            </form>
+        </div>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        {% if returned %}
+        <div class="card-head"><h2>Возврат оформлен</h2></div>
+        <div class="card-body">
+            <dl class="detail-list">
+                <div><dt>Дата возврата</dt><dd>{{ fmt_date(returned.ReturnDate) }}</dd></div>
+                <div><dt>Просрочка</dt><dd>{{ returned.LateDays }} дн.</dd></div>
+                <div><dt>Пеня</dt><dd>{{ fmt_money(returned.LateFee) }}</dd></div>
+                <div><dt>Ущерб</dt><dd>{{ fmt_money(returned.DamageFee) }}</dd></div>
+                <div><dt>Удержано из залога</dt><dd>{{ fmt_money(returned.DepositUsed) }}</dd></div>
+                <div><dt>Возвращено залога</dt><dd>{{ fmt_money(returned.DepositRefund) }}</dd></div>
+                <div><dt>Комментарий</dt><dd>{{ returned.Notes or '—' }}</dd></div>
+            </dl>
+        </div>
+        {% elif can('rentals.return') and rental.Status in ['Активна', 'Просрочена'] %}
+        <div class="card-head"><h2>Оформить возврат</h2></div>
+        <div class="card-body">
+            <form method="post" action="{{ url_for('rentals.return_rental', rental_id=rental.RentalID) }}" class="form-stack">
+                {{ csrf_field() }}
+                <label class="field"><span>Дата возврата</span><input type="date" name="return_date" value="{{ today }}" required></label>
+                <label class="field">
+                    <span>Принял сотрудник</span>
+                    <select name="employee_id" required>
+                        <option value="">Выберите</option>
+                        {% for employee in employees %}
+                        <option value="{{ employee.EmployeeID }}" {% if current_user.EmployeeID|string == employee.EmployeeID|string %}selected{% endif %}>{{ employee.EmployeeName }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="field">
+                    <span>Состояние инструментов</span>
+                    <select name="return_condition">
+                        {% for value in ['Отличное', 'Хорошее', 'Удовлетворительное', 'Требует ремонта'] %}
+                        <option value="{{ value }}">{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="field"><span>Ущерб, ₽</span><input type="number" name="damage_fee" min="0" step="0.01" value="0"></label>
+                <label class="field">
+                    <span>Способ возврата залога</span>
+                    <select name="refund_method">
+                        {% for value in ['Перевод', 'Карта', 'Наличные'] %}
+                        <option value="{{ value }}">{{ value }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="field"><span>Примечание</span><textarea name="notes" rows="2"></textarea></label>
+                <button class="btn btn-primary" type="submit" onclick="return confirm('Оформить возврат? Действие изменит остатки и залог.');">Оформить возврат</button>
+            </form>
+        </div>
+        {% else %}
+        <div class="card-head"><h2>Возврат</h2></div>
+        <div class="card-body"><p class="muted">Возврат недоступен для этого статуса или вашей роли.</p></div>
+        {% endif %}
+    </section>
+</div>
+
+{% if can('rentals.cancel') and rental.Status in ['Активна', 'Просрочена'] %}
+<section class="card card-danger-zone">
+    <div class="card-head"><h2>Отмена договора</h2></div>
+    <div class="card-body">
+        <form method="post" action="{{ url_for('rentals.cancel', rental_id=rental.RentalID) }}" class="inline-form" onsubmit="return confirm('Отменить договор?');">
+            {{ csrf_field() }}
+            <input name="reason" placeholder="Причина отмены" required>
+            <button class="btn btn-danger" type="submit">Отменить договор</button>
+        </form>
+    </div>
+</section>
+{% endif %}
+
+<section class="card">
+    <div class="card-head"><h2>История статусов</h2></div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Когда</th><th>Было</th><th>Стало</th><th>Комментарий</th></tr></thead>
+            <tbody>
+            {% for row in history %}
+            <tr>
+                <td>{{ fmt_datetime(row.ChangedAt) }}</td>
+                <td>{{ row.OldStatus or '—' }}</td>
+                <td>{{ badge(row.NewStatus) }}</td>
+                <td>{{ row.Comment or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">{{ empty_state('История пуста', 'Статусы будут появляться по мере работы.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

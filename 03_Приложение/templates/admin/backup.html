@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field, empty_state with context %}
+{% block title %}Резервное копирование{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Администрирование</span>
+        <h1>Резервное копирование</h1>
+        <p>Создание полной копии MusicRentalDB, проверка целостности и восстановление в отдельную тестовую базу.</p>
+    </div>
+</div>
+
+<div class="grid grid-2">
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2>Создать копию</h2>
+                <p>Команда BACKUP DATABASE с контрольной суммой и проверкой RESTORE VERIFYONLY.</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{{ url_for('admin.backup_create') }}">
+                {{ csrf_field() }}
+                <button class="btn btn-primary" type="submit">Создать и проверить копию</button>
+            </form>
+            <p class="muted">Копия сохраняется в каталог <code>05_Отчёты\backup</code>. Операция не изменяет данные.</p>
+        </div>
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2>Проверить восстановление</h2>
+                <p>Копия восстанавливается в MusicRentalDB_RestoreTest и удаляется после проверки.</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{{ url_for('admin.backup_restore') }}">
+                {{ csrf_field() }}
+                <button class="btn btn-ghost" type="submit">Восстановить в тестовую БД</button>
+            </form>
+            <p class="muted">Основная база MusicRentalDB не перезаписывается. Проверяются число таблиц и договоров.</p>
+        </div>
+    </section>
+</div>
+
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h2>Файлы резервных копий</h2>
+            <p>Доступны для скачивания администратору БД.</p>
+        </div>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Файл</th><th>Размер, МБ</th><th>Дата</th><th></th></tr></thead>
+            <tbody>
+            {% for file in files %}
+            <tr>
+                <td><code>{{ file.Name }}</code></td>
+                <td>{{ file.SizeMB }}</td>
+                <td>{{ fmt_datetime(file.ModifiedAt) }}</td>
+                <td class="table-actions">
+                    <a class="btn btn-ghost btn-xs" href="{{ url_for('admin.backup_download', filename=file.Name) }}">Скачать</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4">{{ empty_state('Копий пока нет', 'Нажмите «Создать и проверить копию».') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if log_text %}
+<section class="card">
+    <div class="card-head"><h2>Журнал последней операции</h2></div>
+    <div class="card-body">
+        <pre class="log-output">{{ log_text }}</pre>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

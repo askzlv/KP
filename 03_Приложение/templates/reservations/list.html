@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, pagination as pager, empty_state, csrf_field with context %}
+{% block title %}Бронирования{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Календарь</span>
+        <h1>Бронирования</h1>
+        <p>Предварительные заявки на инструменты и их преобразование в договоры.</p>
+    </div>
+    {% if can('reservations.create') %}
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('reservations.create') }}">Новое бронирование</a></div>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" class="filter-row">
+            <label class="search-field">
+                <span>Поиск</span>
+                <input name="q" value="{{ search }}" placeholder="Клиент, инструмент, инвентарный номер">
+            </label>
+            <label class="field field-compact">
+                <span>Статус</span>
+                <select name="status">
+                    <option value="">Все</option>
+                    {% for value in ['Новая', 'Подтверждена', 'Отменена', 'Преобразована'] %}
+                    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Показать</button>
+            <a class="btn btn-ghost" href="{{ url_for('reservations.index') }}">Сбросить</a>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Клиент</th><th>Инструмент</th><th>Период</th><th>Статус</th><th>Создано</th><th>Действия</th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td><a class="table-link" href="{{ url_for('clients.view', client_id=row.ClientID) }}">{{ row.ClientName }}</a></td>
+                <td>{{ row.InstrumentName }}<div class="table-sub">{{ row.InventoryNumber }} · {{ row.CategoryName }}</div></td>
+                <td>{{ fmt_date(row.StartDate) }} — {{ fmt_date(row.EndDate) }}</td>
+                <td>
+                    {{ badge(row.Status) }}
+                    {% if row.ConvertedRentalID %}
+                    <div class="table-sub"><a class="link" href="{{ url_for('rentals.view', rental_id=row.ConvertedRentalID) }}">договор #{{ row.ConvertedRentalID }}</a></div>
+                    {% endif %}
+                </td>
+                <td>{{ fmt_datetime(row.CreatedAt) }}</td>
+                <td class="table-actions">
+                    {% if can('reservations.manage') and row.Status in ['Новая', 'Подтверждена'] %}
+                    <form method="post" action="{{ url_for('reservations.set_status', reservation_id=row.ReservationID) }}" class="inline-form">
+                        {{ csrf_field() }}
+                        <select name="status">
+                            <option value="Подтверждена" {% if row.Status == 'Подтверждена' %}selected{% endif %}>Подтвердить</option>
+                            <option value="Отменена">Отменить</option>
+                        </select>
+                        <button class="btn btn-ghost btn-xs" type="submit">OK</button>
+                    </form>
+                    {% endif %}
+                    {% if can('reservations.manage') and row.Status == 'Подтверждена' %}
+                    <form method="post" action="{{ url_for('reservations.convert', reservation_id=row.ReservationID) }}" class="inline-form">
+                        {{ csrf_field() }}
+                        <button class="btn btn-primary btn-xs" type="submit">В аренду</button>
+                    </form>
+                    {% endif %}
+                    {% if not can('reservations.manage') %}<span class="muted">—</span>{% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6">{{ empty_state('Броней не найдено', 'Измените фильтры или создайте бронирование.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">{{ pager(pagination) }}</div>
+</section>
+{% endblock %}

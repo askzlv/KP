@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}{{ 'Новый инструмент' if mode == 'create' else 'Инструмент' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Каталог</span>
+        <h1>{{ 'Новый инструмент' if mode == 'create' else 'Редактирование инструмента' }}</h1>
+        <p>Инвентарный номер должен быть уникальным, ставка и залог — неотрицательными.</p>
+    </div>
+    <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('instruments.index') }}">К каталогу</a></div>
+</div>
+
+<form method="post" class="card form-card">
+    {{ csrf_field() }}
+    <div class="card-body">
+        <div class="form-grid">
+            <label class="field"><span>Инвентарный номер <b>*</b></span><input name="inventory_number" value="{{ form.InventoryNumber or '' }}" required></label>
+            <label class="field"><span>Модель <b>*</b></span><input name="model_name" value="{{ form.ModelName or '' }}" required></label>
+            <label class="field">
+                <span>Категория <b>*</b></span>
+                <select name="category_id" required>
+                    <option value="">Выберите</option>
+                    {% for category in categories %}
+                    <option value="{{ category.CategoryID }}" {% if form.CategoryID|string == category.CategoryID|string %}selected{% endif %}>{{ category.CategoryName }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field">
+                <span>Производитель <b>*</b></span>
+                <select name="manufacturer_id" required>
+                    <option value="">Выберите</option>
+                    {% for manufacturer in manufacturers %}
+                    <option value="{{ manufacturer.ManufacturerID }}" {% if form.ManufacturerID|string == manufacturer.ManufacturerID|string %}selected{% endif %}>{{ manufacturer.ManufacturerName }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field"><span>Серийный номер</span><input name="serial_number" value="{{ form.SerialNumber or '' }}"></label>
+            <label class="field"><span>Дата покупки</span><input type="date" name="purchase_date" value="{{ form.PurchaseDate or '' }}" required></label>
+            <label class="field"><span>Стоимость покупки, ₽</span><input name="purchase_price" type="number" min="0" step="0.01" value="{{ form.PurchasePrice or '' }}" required></label>
+            <label class="field"><span>Ставка аренды в день, ₽</span><input name="rental_price_per_day" type="number" min="0" step="0.01" value="{{ form.RentalPricePerDay or '' }}" required></label>
+            <label class="field"><span>Залог, ₽</span><input name="deposit_amount" type="number" min="0" step="0.01" value="{{ form.DepositAmount or '0' }}"></label>
+            <label class="field">
+                <span>Состояние</span>
+                <select name="condition_status">
+                    {% for value in ['Отличное', 'Хорошее', 'Удовлетворительное', 'Требует ремонта'] %}
+                    <option value="{{ value }}" {% if form.ConditionStatus == value %}selected{% endif %}>{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field field-wide"><span>Описание</span><textarea name="description" rows="3">{{ form.Description or '' }}</textarea></label>
+        </div>
+    </div>
+    <div class="card-foot form-actions">
+        <a class="btn btn-ghost" href="{{ url_for('instruments.index') }}">Отмена</a>
+        <button class="btn btn-primary" type="submit">{{ 'Добавить' if mode == 'create' else 'Сохранить' }}</button>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,59 @@
+﻿{% extends "base.html" %}
+{% from "_macros.html" import csrf_field with context %}
+{% block title %}Роли и права{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Администрирование</span>
+        <h1>Роли и права</h1>
+        <p>Матрица разрешений. Роль «Админ БД» всегда получает все права.</p>
+    </div>
+</div>
+
+<div class="role-grid">
+    {% for role in roles %}
+    <section class="card role-card">
+        <div class="card-head">
+            <div><h2>{{ role.RoleName }}</h2><p>{{ role.Description or 'Без описания' }}</p></div>
+            <span class="badge badge-neutral">{{ assigned_map.get(role.RoleID, [])|length }} прав</span>
+        </div>
+        <form method="post" action="{{ url_for('admin.role_update', role_id=role.RoleID) }}">
+            {{ csrf_field() }}
+            <div class="card-body">
+                {% for module, permissions in modules.items() %}
+                <div class="perm-group">
+                    <div class="perm-title">{{ module }} <button class="link-btn" type="button" data-toggle-group>все</button></div>
+                    <div class="perm-list">
+                        {% for permission in permissions %}
+                        <label class="check-field">
+                            <input type="checkbox" name="permissions" value="{{ permission.PermissionID }}"
+                                   {% if permission.PermissionID in assigned_map.get(role.RoleID, []) %}checked{% endif %}
+                                   {% if role.RoleCode == 'DB_ADMIN' %}disabled checked{% endif %}>
+                            <span>{{ permission.Description or permission.Code }} <small>{{ permission.Code }}</small></span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="card-foot form-actions">
+                <button class="btn btn-primary btn-sm" type="submit" {% if role.RoleCode == 'DB_ADMIN' %}disabled{% endif %}>Сохранить права</button>
+            </div>
+        </form>
+    </section>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll("[data-toggle-group]").forEach(function (button) {
+    button.addEventListener("click", function () {
+        const group = button.closest(".perm-group");
+        const boxes = group.querySelectorAll('input[type="checkbox"]:not(:disabled)');
+        const allChecked = Array.from(boxes).every(function (box) { return box.checked; });
+        boxes.forEach(function (box) { box.checked = !allChecked; });
+    });
+});
+</script>
+{% endblock %}

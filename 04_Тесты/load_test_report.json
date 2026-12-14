@@ -1,0 +1,25 @@
+{
+  "base_url": "http://127.0.0.1:5000",
+  "paths": [
+    "/api/health",
+    "/api/instruments?page=1&per_page=20",
+    "/api/rentals?page=1&per_page=20"
+  ],
+  "users": 10,
+  "requests": 100,
+  "elapsed_seconds": 0.25,
+  "requests_per_second": 400.05,
+  "error_count": 0,
+  "error_rate": 0.0,
+  "latency_ms": {
+    "min": 2.45,
+    "mean": 19.72,
+    "median": 21.2,
+    "p95": 41.79,
+    "p99": 45.66,
+    "max": 48.65
+  },
+  "status_counts": {
+    "200": 100
+  }
+}

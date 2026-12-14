@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.env
+.env.*
+!.env.example
+
+# Flask
+instance/
+uploads/
+*.log
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+*.iml
+.idea/
+.vscode/
+04_Мобильное приложение/android/.gradle/
+04_Мобильное приложение/android/local.properties
+04_Мобильное приложение/android/app/.cxx/
+04_Мобильное приложение/ios/Flutter/Generated.xcconfig
+04_Мобильное приложение/ios/Flutter/flutter_export_environment.sh
+04_Мобильное приложение/ios/Pods/
+04_Мобильное приложение/ios/.symlinks/
+04_Мобильное приложение/macos/Flutter/ephemeral/
+04_Мобильное приложение/linux/flutter/ephemeral/
+04_Мобильное приложение/windows/flutter/ephemeral/
+
+# Database backups
+05_Отчёты/backup/*.bak
+05_Отчёты/install_log.txt
+
+# OS / editors
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.tmp
+~$*

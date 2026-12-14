@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, pagination as pager, empty_state with context %}
+{% block title %}Клиенты{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Аренда</span>
+        <h1>Клиенты</h1>
+        <p>Реестр физических и юридических лиц, история аренды и контакты.</p>
+    </div>
+    {% if can('clients.create') %}
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('clients.create') }}">Новый клиент</a></div>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" class="filter-row">
+            <label class="search-field">
+                <span>Поиск</span>
+                <input name="q" value="{{ search }}" placeholder="ФИО, телефон, e-mail, компания">
+            </label>
+            <label class="check-field">
+                <input type="checkbox" name="deleted" value="1" {% if include_deleted %}checked{% endif %}>
+                <span>Показать архив</span>
+            </label>
+            <button class="btn btn-primary" type="submit">Найти</button>
+            <a class="btn btn-ghost" href="{{ url_for('clients.index') }}">Сбросить</a>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Клиент</th>
+                <th>Тип</th>
+                <th>Телефон</th>
+                <th>E-mail</th>
+                <th>Активных аренд</th>
+                <th>Регистрация</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for row in rows %}
+            <tr class="{% if row.IsDeleted %}row-muted{% endif %}">
+                <td>
+                    <a class="table-link" href="{{ url_for('clients.view', client_id=row.ClientID) }}">{{ row.ClientName }}</a>
+                    {% if row.CompanyName %}<div class="table-sub">{{ row.CompanyName }}{% if row.INN %} · ИНН {{ row.INN }}{% endif %}</div>{% endif %}
+                </td>
+                <td><span class="badge badge-neutral">{{ row.ClientType }}</span></td>
+                <td>{{ row.Phone or '—' }}</td>
+                <td>{{ row.Email or '—' }}</td>
+                <td><span class="badge {% if row.ActiveRentals %}badge-warning{% else %}badge-neutral{% endif %}">{{ row.ActiveRentals }}</span></td>
+                <td>{{ fmt_date(row.RegistrationDate) }}</td>
+                <td class="table-actions">
+                    <a class="btn btn-ghost btn-xs" href="{{ url_for('clients.view', client_id=row.ClientID) }}">Открыть</a>
+                    {% if can('clients.edit') %}
+                    <a class="btn btn-ghost btn-xs" href="{{ url_for('clients.edit', client_id=row.ClientID) }}">Изменить</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7">{{ empty_state('Клиентов не найдено', 'Измените фильтр или добавьте первого клиента.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">{{ pager(pagination) }}</div>
+</section>
+{% endblock %}

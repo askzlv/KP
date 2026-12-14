@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, pagination as pager, empty_state with context %}
+{% block title %}Инструменты{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Каталог</span>
+        <h1>Инструменты</h1>
+        <p>Наличие, состояние, ставки аренды и залог по каждому инструменту.</p>
+    </div>
+    {% if can('instruments.create') %}
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('instruments.create') }}">Добавить инструмент</a></div>
+    {% endif %}
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" class="filter-row filter-row-wrap">
+            <label class="search-field">
+                <span>Поиск</span>
+                <input name="q" value="{{ search }}" placeholder="Инвентарный номер, модель, серийный номер">
+            </label>
+            <label class="field field-compact">
+                <span>Категория</span>
+                <select name="category_id">
+                    <option value="">Все</option>
+                    {% for category in categories %}
+                    <option value="{{ category.CategoryID }}" {% if category_id|string == category.CategoryID|string %}selected{% endif %}>{{ category.CategoryName }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field field-compact">
+                <span>Производитель</span>
+                <select name="manufacturer_id">
+                    <option value="">Все</option>
+                    {% for manufacturer in manufacturers %}
+                    <option value="{{ manufacturer.ManufacturerID }}" {% if manufacturer_id|string == manufacturer.ManufacturerID|string %}selected{% endif %}>{{ manufacturer.ManufacturerName }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field field-compact">
+                <span>Статус</span>
+                <select name="status">
+                    <option value="">Все</option>
+                    {% for value in ['Доступен', 'Арендован', 'На обслуживании', 'Списан'] %}
+                    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field field-compact">
+                <span>Сортировка</span>
+                <select name="sort">
+                    <option value="inventory" {% if sort == 'inventory' %}selected{% endif %}>По номеру</option>
+                    <option value="model" {% if sort == 'model' %}selected{% endif %}>По модели</option>
+                    <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Цена ↑</option>
+                    <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Цена ↓</option>
+                    <option value="status" {% if sort == 'status' %}selected{% endif %}>По статусу</option>
+                </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Показать</button>
+            <a class="btn btn-ghost" href="{{ url_for('instruments.index') }}">Сбросить</a>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Инвентарный №</th><th>Инструмент</th><th>Категория</th><th>Ставка</th><th>Залог</th><th>Состояние</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td><a class="table-link" href="{{ url_for('instruments.view', instrument_id=row.InstrumentID) }}">{{ row.InventoryNumber }}</a></td>
+                <td>
+                    {{ row.InstrumentName }}
+                    <div class="table-sub">{{ row.ManufacturerName }} · {{ row.ModelName }}</div>
+                </td>
+                <td>{{ row.CategoryName }}</td>
+                <td>{{ fmt_money(row.RentalPricePerDay) }}</td>
+                <td>{{ fmt_money(row.DepositAmount) }}</td>
+                <td>{{ badge(row.ConditionStatus) }}</td>
+                <td>{{ badge(row.Status) }}</td>
+                <td class="table-actions">
+                    <a class="btn btn-ghost btn-xs" href="{{ url_for('instruments.view', instrument_id=row.InstrumentID) }}">Открыть</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8">{{ empty_state('Инструментов не найдено', 'Измените фильтры или добавьте инструмент.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">{{ pager(pagination) }}</div>
+</section>
+{% endblock %}

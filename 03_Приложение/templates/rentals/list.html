@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, pagination as pager, empty_state with context %}
+{% block title %}Договоры аренды{% endblock %}
+{% block content %}
+<div class="page-head">
+    <div>
+        <span class="eyebrow">Аренда</span>
+        <h1>Договоры аренды</h1>
+        <p>Все договоры, платежи, задолженность и возвраты.</p>
+    </div>
+    {% if can('rentals.create') %}
+    <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('rentals.create') }}">Новый договор</a></div>
+    {% endif %}
+</div>
+
+<div class="stat-grid stat-grid-small">
+    <div class="stat-card"><span class="stat-label">Активные</span><strong>{{ summary.ActiveCount or 0 }}</strong></div>
+    <div class="stat-card stat-danger"><span class="stat-label">Просроченные</span><strong>{{ summary.OverdueCount or 0 }}</strong></div>
+    <div class="stat-card stat-warning"><span class="stat-label">Задолженность</span><strong>{{ fmt_money(summary.DebtAmount) }}</strong></div>
+    <div class="stat-card"><span class="stat-label">Выручка</span><strong>{{ fmt_money(summary.TotalRevenue) }}</strong></div>
+</div>
+
+<section class="card">
+    <div class="card-body">
+        <form method="get" class="filter-row filter-row-wrap">
+            <label class="search-field">
+                <span>Поиск</span>
+                <input name="q" value="{{ search }}" placeholder="Номер, клиент, сотрудник">
+            </label>
+            <label class="field field-compact">
+                <span>Статус</span>
+                <select name="status">
+                    <option value="">Все</option>
+                    {% for value in ['Активна', 'Завершена', 'Просрочена', 'Отменена'] %}
+                    <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ value }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="field field-compact"><span>С даты</span><input type="date" name="date_from" value="{{ date_from }}"></label>
+            <label class="field field-compact"><span>По дату</span><input type="date" name="date_to" value="{{ date_to }}"></label>
+            <button class="btn btn-primary" type="submit">Показать</button>
+            <a class="btn btn-ghost" href="{{ url_for('rentals.index') }}">Сбросить</a>
+        </form>
+    </div>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>Номер</th><th>Клиент</th><th>Дата</th><th>План возврата</th><th>Сумма</th><th>Оплачено</th><th>Долг</th><th>Статус</th><th></th></tr></thead>
+            <tbody>
+            {% for row in rows %}
+            <tr>
+                <td><a class="table-link" href="{{ url_for('rentals.view', rental_id=row.RentalID) }}">{{ row.RentalNumber }}</a><div class="table-sub">{{ row.ItemsCount }} поз.</div></td>
+                <td>{{ row.ClientName }}<div class="table-sub">{{ row.EmployeeName }}</div></td>
+                <td>{{ fmt_date(row.RentalDate) }}</td>
+                <td>{{ fmt_date(row.PlannedReturnDate) }}</td>
+                <td>{{ fmt_money(row.TotalAmount) }}</td>
+                <td>{{ fmt_money(row.PaidAmount) }}</td>
+                <td>{% if row.DebtAmount %}<span class="badge badge-danger">{{ fmt_money(row.DebtAmount) }}</span>{% else %}<span class="muted">0</span>{% endif %}</td>
+                <td>{{ badge(row.Status) }}</td>
+                <td class="table-actions"><a class="btn btn-ghost btn-xs" href="{{ url_for('rentals.view', rental_id=row.RentalID) }}">Открыть</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9">{{ empty_state('Договоров не найдено', 'Измените фильтры или создайте новый договор.') }}</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="card-foot">{{ pager(pagination) }}</div>
+</section>
+{% endblock %}
